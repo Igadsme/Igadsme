@@ -1,0 +1,13 @@
+{
+  "login": "Igadsme",
+  "from": "2025-11-23",
+  "to": "2026-11-28",
+  "displayed_contributions": 719,
+  "api_total_contributions": 719,
+  "days": 371,
+  "active_days": 80,
+  "peak_day_used_for_scale": 24,
+  "max_day": 110,
+  "fetched_at": "2026-11-28T02:56:11+00:00",
+  "source": "github-graphql-contributionCalendar"
+}
