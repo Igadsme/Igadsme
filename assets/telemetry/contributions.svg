@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="430" viewBox="0 0 1080 430" role="img">
-<title>719 GitHub contributions in the past year</title>
+<title>722 GitHub contributions in the past year</title>
 <desc>Isometric daily contribution chart for 2025-11-23 through 2026-11-28. Block height and brightness follow the real contribution count. Colors shift from cyan to purple across the year.</desc>
 <rect width="1080" height="430" rx="28" fill="#071018"/>
 <rect x="1" y="1" width="1078" height="428" rx="27" fill="none" stroke="#1c3d4d" stroke-width="2"/>
@@ -323,7 +323,7 @@
 <g><title>2026-11-06: 0 contributions</title><path d="M809 348 h12 v5 h-12 Z" fill="#21233b"/><path d="M821 348 l7 -5 v5 l-7 5 Z" fill="#272945"/><path d="M809 348 l7 -5 h12 l-7 5 Z" fill="#2d2f4f"/></g>
 <g><title>2026-11-13: 13 contributions</title><path d="M823 271 h12 v82 h-12 Z" fill="#5d438d"/><path d="M835 271 l7 -5 v82 l-7 5 Z" fill="#7755b3"/><path d="M823 271 l7 -5 h12 l-7 5 Z" fill="#8e66d6"/></g>
 <g><title>2026-11-20: 47 contributions</title><path d="M837 237 h12 v116 h-12 Z" fill="#724ba7"/><path d="M849 237 l7 -5 v116 l-7 5 Z" fill="#915fd5"/><path d="M837 237 l7 -5 h12 l-7 5 Z" fill="#ad72fe"/></g>
-<g><title>2026-11-27: 27 contributions</title><path d="M851 237 h12 v116 h-12 Z" fill="#7449a8"/><path d="M863 237 l7 -5 v116 l-7 5 Z" fill="#935ed6"/><path d="M851 237 l7 -5 h12 l-7 5 Z" fill="#b070ff"/></g>
+<g><title>2026-11-27: 28 contributions</title><path d="M851 237 h12 v116 h-12 Z" fill="#7449a8"/><path d="M863 237 l7 -5 v116 l-7 5 Z" fill="#935ed6"/><path d="M851 237 l7 -5 h12 l-7 5 Z" fill="#b070ff"/></g>
 <g><title>2025-11-29: 6 contributions</title><path d="M132 306 h12 v54 h-12 Z" fill="#216d68"/><path d="M144 306 l7 -5 v54 l-7 5 Z" fill="#2a8b84"/><path d="M132 306 l7 -5 h12 l-7 5 Z" fill="#33a69e"/></g>
 <g><title>2025-12-06: 0 contributions</title><path d="M146 355 h12 v5 h-12 Z" fill="#133236"/><path d="M158 355 l7 -5 v5 l-7 5 Z" fill="#163a3f"/><path d="M146 355 l7 -5 h12 l-7 5 Z" fill="#1a4348"/></g>
 <g><title>2025-12-13: 0 contributions</title><path d="M160 355 h12 v5 h-12 Z" fill="#143236"/><path d="M172 355 l7 -5 v5 l-7 5 Z" fill="#173a40"/><path d="M160 355 l7 -5 h12 l-7 5 Z" fill="#1b4349"/></g>
@@ -376,7 +376,7 @@
 <g><title>2026-11-07: 0 contributions</title><path d="M818 355 h12 v5 h-12 Z" fill="#21233b"/><path d="M830 355 l7 -5 v5 l-7 5 Z" fill="#272945"/><path d="M818 355 l7 -5 h12 l-7 5 Z" fill="#2d2f4f"/></g>
 <g><title>2026-11-14: 0 contributions</title><path d="M832 355 h12 v5 h-12 Z" fill="#21233b"/><path d="M844 355 l7 -5 v5 l-7 5 Z" fill="#272945"/><path d="M832 355 l7 -5 h12 l-7 5 Z" fill="#2d2f4f"/></g>
 <g><title>2026-11-21: 1 contribution</title><path d="M846 337 h12 v23 h-12 Z" fill="#3e3362"/><path d="M858 337 l7 -5 v23 l-7 5 Z" fill="#4f417d"/><path d="M846 337 l7 -5 h12 l-7 5 Z" fill="#5f4e95"/></g>
-<g><title>2026-11-28: 3 contributions</title><path d="M860 322 h12 v38 h-12 Z" fill="#47366d"/><path d="M872 322 l7 -5 v38 l-7 5 Z" fill="#5b458b"/><path d="M860 322 l7 -5 h12 l-7 5 Z" fill="#6d53a6"/></g>
+<g><title>2026-11-28: 5 contributions</title><path d="M860 311 h12 v49 h-12 Z" fill="#4d3976"/><path d="M872 311 l7 -5 v49 l-7 5 Z" fill="#634996"/><path d="M860 311 l7 -5 h12 l-7 5 Z" fill="#7657b3"/></g>
 <text x="78" y="392" fill="#9fb4c6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15">Nov</text>
 <text x="120" y="392" fill="#9fb4c6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15">Dec</text>
 <text x="162" y="392" fill="#9fb4c6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15">Jan</text>
@@ -391,7 +391,7 @@
 <text x="708" y="392" fill="#9fb4c6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15">Oct</text>
 <text x="764" y="392" fill="#9fb4c6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15">Nov</text>
 <rect x="32" y="28" width="430" height="74" rx="16" fill="#0c1a24" stroke="#2dd4bf" stroke-width="1.5"/>
-<text x="52" y="62" fill="#67e8f9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700">719</text>
+<text x="52" y="62" fill="#67e8f9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700">722</text>
 <text x="168" y="58" fill="#d7e7f2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16">contributions</text>
 <text x="52" y="84" fill="#8eabc0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">2025-11-23  –  2026-11-28</text>
 <text x="760" y="58" fill="#8eabc0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" letter-spacing="1.5">PAST 12 MONTHS</text>
