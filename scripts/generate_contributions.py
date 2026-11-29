@@ -93,6 +93,33 @@ def hex_color(rgb: tuple[int, int, int]) -> str:
     return "#{:02x}{:02x}{:02x}".format(*rgb)
 
 
+def _emblem_svg(cx: float, cy: float, r: float) -> str:
+    """Same hexagon, chevron, and sensor as the GAD-OS emblem."""
+    import math
+
+    points = []
+    for index in range(6):
+        angle = math.radians(-90 + index * 60)
+        points.append((cx + r * math.cos(angle), cy + r * math.sin(angle)))
+    ring = "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in points) + " Z"
+    inner = r * 0.46
+    angle = math.radians(-55)
+    spoke = f"M {cx:.1f} {cy:.1f} L {cx + math.cos(angle) * inner:.1f} {cy + math.sin(angle) * inner:.1f}"
+    core = r * 0.12
+    diamond = (
+        f"{cx:.1f},{cy - core:.1f} {cx + core:.1f},{cy:.1f} "
+        f"{cx:.1f},{cy + core:.1f} {cx - core:.1f},{cy:.1f}"
+    )
+    return (
+        f'<g fill="none" stroke="#67e8f9" stroke-width="1.4" stroke-linejoin="round">'
+        f'<path d="{ring}"/>'
+        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{inner:.1f}"/>'
+        f'<path d="{spoke}"/>'
+        f'<polygon points="{diamond}" fill="#67e8f9" stroke="none"/>'
+        f"</g>"
+    )
+
+
 def building_faces(count: int, peak: int, column: int, columns: int) -> tuple[str, str, str, str]:
     """Cyan early in the year, violet later. Brightness follows activity."""
     span = max(1, columns - 1)
@@ -109,10 +136,50 @@ def building_faces(count: int, peak: int, column: int, columns: int) -> tuple[st
 
 
 def building_height(count: int, peak: int) -> int:
+    """Documented scale. Zero days stay visible as 4px plinths.
+
+    Active days use 10 + round(96 * min(1, count/peak) ** 0.62).
+    Peak is the 95th percentile of days that have at least one contribution,
+    so a single outlier does not flatten the rest of the year.
+    """
     if count <= 0:
         return 4
     strength = min(1.0, count / peak) ** 0.62
     return 10 + int(round(96 * strength))
+
+
+def building_markup(x: int, y: int, h: int, side: str, wall: str, roof: str, window: str, count: int) -> str:
+    """Isometric block with a setback, windows, and an antenna on tall days."""
+
+    def box(bx: int, by: int, bw: int, bh: int) -> str:
+        return (
+            f'<path d="M{bx} {by - bh} h{bw} v{bh} h-{bw} Z" fill="{wall}"/>'
+            f'<path d="M{bx + bw} {by - bh} l5 -3 v{bh} l-5 3 Z" fill="{side}"/>'
+            f'<path d="M{bx} {by - bh} l5 -3 h{bw} l-5 3 Z" fill="{roof}"/>'
+        )
+
+    parts = []
+    if count <= 0 or h < 64:
+        parts.append(box(x, y, 10, h))
+        top = y - h
+    else:
+        upper = max(16, int(h * 0.38))
+        lower = h - upper
+        parts.append(box(x, y, 10, lower))
+        parts.append(box(x + 2, y - lower, 6, upper))
+        top = y - h
+        if h >= 78:
+            parts.append(f'<path d="M{x + 5} {top} v-6" stroke="{window}" stroke-width="1.2"/>')
+    if count > 0 and h >= 20:
+        rows = 1 if h < 42 else 2 if h < 68 else 3
+        for index in range(rows):
+            wy = y - h + 7 + index * 9
+            if wy > y - 5:
+                continue
+            parts.append(f'<rect x="{x + 2}" y="{wy}" width="2" height="2.5" fill="{window}"/>')
+            if h < 64 or wy > y - (h - int(h * 0.38)) :
+                parts.append(f'<rect x="{x + 6}" y="{wy}" width="2" height="2.5" fill="{window}"/>')
+    return "".join(parts)
 
 
 def render(calendar: dict) -> tuple[str, dict]:
@@ -138,9 +205,10 @@ def render(calendar: dict) -> tuple[str, dict]:
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img">',
         f"<title>The City of Progress. {total:,} GitHub contributions in the past year.</title>",
-        f"<desc>Isometric city for {html.escape(days[0]['date'])} through {html.escape(days[-1]['date'])}. Each building is one day. Height is that day's real contribution count. Empty days stay as low plinths. Color runs from cyan to violet across the year.</desc>",
+        f"<desc>Isometric city for {html.escape(days[0]['date'])} through {html.escape(days[-1]['date'])}. Each building is one day. Zero-count days are 4px plinths. Active days are 10 + round(96 * min(1, count/peak)^0.62), where peak is the 95th percentile of days with contributions. The plaza mark is the GAD-OS emblem, not an extra day. Color runs from cyan to violet across the year.</desc>",
         f'<rect width="{width}" height="{height}" fill="#0d1117"/>',
-        '<text x="36" y="42" fill="#67e8f9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2">GAD-OS // CITY OF PROGRESS</text>',
+        _emblem_svg(30, 34, 11),
+        '<text x="50" y="42" fill="#67e8f9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2">GAD-OS // CITY OF PROGRESS</text>',
         f'<text x="36" y="78" fill="#e8eef6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="700">{total:,}</text>',
         '<text x="150" y="78" fill="#c5d4e2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16">contributions built this skyline</text>',
     ]
@@ -151,6 +219,12 @@ def render(calendar: dict) -> tuple[str, dict]:
         x0 = origin_x + row * depth_x - 8
         x1 = origin_x + (columns - 1) * dx + row * depth_x + 28
         parts.append(f'<path d="M{x0} {y} H{x1}" stroke="#163042" stroke-width="3"/>')
+
+    # Plaza mark at mid-year. It is the emblem, not a contribution day.
+    plaza_col = columns // 2
+    plaza_x = origin_x + plaza_col * dx + 3 * depth_x
+    plaza_y = origin_y + 3 * depth_y
+    parts.append(_emblem_svg(plaza_x, plaza_y - 8, 7))
 
     for row in range(7):
         for col, week in enumerate(weeks):
@@ -163,23 +237,10 @@ def render(calendar: dict) -> tuple[str, dict]:
             h = building_height(count, peak)
             side, wall, roof, window = building_faces(count, peak, col, columns)
             label = html.escape(f"{day['date']}: {count} contribution" + ("s" if count != 1 else ""))
-            windows = ""
-            if count > 0 and h >= 22:
-                windows = (
-                    f'<rect x="{x + 2}" y="{y - h + 6}" width="2" height="3" fill="{window}"/>'
-                    f'<rect x="{x + 6}" y="{y - h + 6}" width="2" height="3" fill="{window}"/>'
-                )
-                if h >= 48:
-                    windows += (
-                        f'<rect x="{x + 2}" y="{y - h + 14}" width="2" height="3" fill="{window}"/>'
-                        f'<rect x="{x + 6}" y="{y - h + 14}" width="2" height="3" fill="{window}"/>'
-                    )
             parts.append(
-                f'<g><title>{label}</title>'
-                f'<path d="M{x} {y - h} h10 v{h} h-10 Z" fill="{wall}"/>'
-                f'<path d="M{x + 10} {y - h} l6 -4 v{h} l-6 4 Z" fill="{side}"/>'
-                f'<path d="M{x} {y - h} l6 -4 h10 l-6 4 Z" fill="{roof}"/>'
-                f"{windows}</g>"
+                f"<g><title>{label}</title>"
+                + building_markup(x, y, h, side, wall, roof, window, count)
+                + "</g>"
             )
 
     last_month = None
@@ -209,12 +270,10 @@ def render(calendar: dict) -> tuple[str, dict]:
         '<text x="860" y="42" fill="#8eabc0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12">ACTIVITY</text>'
     )
     for step, count in enumerate((0, max(1, peak // 3), max(1, (2 * peak) // 3), peak)):
-        _, wall, roof, _window = building_faces(count, peak, int(step / 3 * (columns - 1)), columns)
-        x = legend_x + step * 28
-        parts.append(
-            f'<path d="M{x} 78 h10 v-14 h-10 Z" fill="{wall}"/>'
-            f'<path d="M{x} 64 l4 -3 h10 l-4 3 Z" fill="{roof}"/>'
-        )
+        side, wall, roof, window = building_faces(count, peak, int(step / 3 * (columns - 1)), columns)
+        x = legend_x + step * 36
+        sample = 4 if count <= 0 else 12 + step * 6
+        parts.append(building_markup(x, 92, sample, side, wall, roof, window, count))
     parts.append(
         '<text x="980" y="78" fill="#8eabc0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12">quiet  →  active</text>'
     )
@@ -233,6 +292,7 @@ def render(calendar: dict) -> tuple[str, dict]:
         "fetched_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
         "source": "github-graphql-contributionCalendar",
         "visualization": "city-of-progress",
+        "scale": "zero days are 4px plinths; active days are 10 + round(96 * min(1, count/peak)^0.62); peak is the 95th percentile of positive days",
     }
     if reported != counted:
         meta["note"] = "Displayed total is the sum of daily blocks. It differs from totalContributions, so the API total was not shown."

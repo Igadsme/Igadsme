@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Compose GAD-OS v2 profile images from the shared laboratory artwork.
+"""Compose GAD-OS v3 profile images from the shared laboratory artwork.
 
-Scenes are generated artwork. Typography is set here so names stay accurate.
+Scenes stay the existing cinematic plates. Typography, the emblem, and the
+compact frames are set here so names and claims stay accurate.
 """
 
 from __future__ import annotations
 
+import json
 import math
+import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "design" / "v2"
 FONTS = ROOT / "scripts" / "fonts"
 OUT = ROOT / "assets"
+BRAND = OUT / "brand"
 BG = (13, 17, 23, 255)
 W = 1280
 
@@ -24,7 +28,8 @@ VIOLET = (192, 132, 252)
 AMBER = (251, 191, 36)
 EMERALD = (52, 211, 153)
 TEXT = (232, 238, 246, 255)
-MUTED = (156, 176, 194, 255)
+MUTED = (176, 194, 210, 255)
+DEFAULT_MESSAGE = "Systems nominal. Curiosity unrestricted."
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -44,6 +49,11 @@ def text_width(draw: ImageDraw.ImageDraw, value: str, face) -> int:
     return box[2] - box[0]
 
 
+def save_png(image: Image.Image, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.convert("RGB").save(path, "PNG", optimize=True)
+
+
 def key_dark(image: Image.Image, threshold: int = 28) -> Image.Image:
     image = image.convert("RGBA")
     pixels = image.load()
@@ -60,14 +70,18 @@ def key_dark(image: Image.Image, threshold: int = 28) -> Image.Image:
     return image
 
 
-def load_gadi() -> Image.Image:
-    return key_dark(Image.open(SRC / "gadi-mascot.jpg"))
-
-
 def fit(image: Image.Image, max_w: int, max_h: int) -> Image.Image:
     scale = min(max_w / image.width, max_h / image.height)
     size = (max(1, int(image.width * scale)), max(1, int(image.height * scale)))
     return image.resize(size, Image.Resampling.LANCZOS)
+
+
+def cover(image: Image.Image, width: int, height: int) -> Image.Image:
+    scale = max(width / image.width, height / image.height)
+    resized = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))), Image.Resampling.LANCZOS)
+    left = max(0, (resized.width - width) // 2)
+    top = max(0, (resized.height - height) // 2)
+    return resized.crop((left, top, left + width, top + height))
 
 
 def fade_mask(image: Image.Image, left: int = 70) -> Image.Image:
@@ -77,75 +91,213 @@ def fade_mask(image: Image.Image, left: int = 70) -> Image.Image:
     pixels = mask.load()
     for y in range(height):
         edge_y = 1.0
-        if y < 18:
-            edge_y = y / 18
-        elif y > height - 19:
-            edge_y = (height - 1 - y) / 18
+        if y < 16:
+            edge_y = y / 16
+        elif y > height - 17:
+            edge_y = (height - 1 - y) / 16
         for x in range(width):
             edge_x = 1.0
             if x < left:
                 edge_x = x / max(1, left)
-            elif x > width - 16:
-                edge_x = (width - 1 - x) / 16
+            elif x > width - 14:
+                edge_x = (width - 1 - x) / 14
             pixels[x, y] = int(pixels[x, y] * min(edge_x, edge_y))
     image.putalpha(mask)
     return image
 
 
-def mark(draw: ImageDraw.ImageDraw, x: int, y: int, color, size: int = 16) -> None:
-    draw.polygon(
-        [(x + size / 2, y), (x + size, y + size), (x, y + size)],
-        outline=rgba(color),
+def hex_points(cx: float, cy: float, radius: float) -> list[tuple[float, float]]:
+    points = []
+    for index in range(6):
+        angle = math.radians(-90 + index * 60)
+        points.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    return points
+
+
+def draw_emblem(draw: ImageDraw.ImageDraw, cx: float, cy: float, radius: float, color, width: int | None = None) -> None:
+    """Original GAD-OS mark: a hexagon, an inner ring, one bearing spoke, and a diamond core.
+
+    Nothing in the mark meets in the shape of a letter.
+    """
+    stroke = width or max(2, int(radius / 7))
+    points = hex_points(cx, cy, radius)
+    draw.line(points + [points[0]], fill=rgba(color), width=stroke, joint="curve")
+    ring = radius * 0.46
+    draw.ellipse((cx - ring, cy - ring, cx + ring, cy + ring), outline=rgba(color), width=stroke)
+    angle = math.radians(-55)
+    draw.line(
+        [(cx, cy), (cx + math.cos(angle) * ring, cy + math.sin(angle) * ring)],
+        fill=rgba(color),
+        width=stroke,
     )
-    draw.ellipse((x + size / 2 - 2, y + 7, x + size / 2 + 2, y + 11), fill=rgba(color))
+    core = radius * 0.12
+    draw.polygon(
+        [(cx, cy - core), (cx + core, cy), (cx, cy + core), (cx - core, cy)],
+        fill=rgba(color),
+    )
 
 
-def header(title: str, aside: str, accent) -> Image.Image:
-    image = canvas(W, 78)
+def write_brand_files() -> None:
+    BRAND.mkdir(parents=True, exist_ok=True)
+
+    def svg(stroke: str, fill: str) -> str:
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+<title>GAD-OS emblem</title>
+<g fill="none" stroke="{stroke}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M32 6 L54 19 L54 45 L32 58 L10 45 L10 19 Z"/>
+<circle cx="32" cy="32" r="12"/>
+<path d="M32 32 L39 27"/>
+</g>
+<polygon points="32,28 36,32 32,36 28,32" fill="{fill}"/>
+</svg>
+"""
+
+    (BRAND / "emblem.svg").write_text(svg("#67e8f9", "#67e8f9"))
+    (BRAND / "emblem-mono.svg").write_text(svg("#e8eef6", "#e8eef6"))
+    (BRAND / "wordmark.svg").write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" role="img">
+<title>GAD-OS</title>
+<g fill="none" stroke="#67e8f9" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M32 6 L54 19 L54 45 L32 58 L10 45 L10 19 Z"/>
+<circle cx="32" cy="32" r="12"/>
+<path d="M32 32 L39 27"/>
+</g>
+<polygon points="32,28 36,32 32,36 28,32" fill="#67e8f9"/>
+<text x="72" y="42" fill="#e8eef6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700">GAD-OS</text>
+</svg>
+"""
+    )
+    icon = canvas(64, 64)
+    draw_emblem(ImageDraw.Draw(icon), 32, 32, 24, CYAN, 3)
+    save_png(icon, BRAND / "emblem-icon.png")
+
+    lit = canvas(256, 256)
+    glow = Image.new("RGBA", lit.size, (0, 0, 0, 0))
+    glow_draw = ImageDraw.Draw(glow)
+    glow_draw.ellipse((48, 48, 208, 208), fill=(103, 232, 249, 48))
+    glow = glow.filter(ImageFilter.GaussianBlur(18))
+    lit.alpha_composite(glow)
+    draw = ImageDraw.Draw(lit)
+    draw_emblem(draw, 132, 136, 78, (18, 42, 52), 14)
+    draw_emblem(draw, 124, 124, 78, (210, 250, 255), 8)
+    draw_emblem(draw, 128, 128, 78, CYAN, 10)
+    save_png(lit, BRAND / "emblem-lit.png")
+
+    word = canvas(420, 96)
+    draw = ImageDraw.Draw(word)
+    draw_emblem(draw, 48, 48, 30, CYAN, 4)
+    draw.text((92, 22), "GAD-OS", font=font("Rajdhani-Bold.ttf", 48), fill=TEXT)
+    save_png(word, BRAND / "wordmark.png")
+
+
+def load_gadi() -> Image.Image:
+    gadi = key_dark(Image.open(SRC / "gadi-mascot.jpg"))
+    alpha = gadi.getchannel("A")
+    bbox = alpha.getbbox()
+    if not bbox:
+        return gadi
+    pixels = gadi.load()
+    hits = []
+    for y in range(gadi.height // 2, gadi.height):
+        for x in range(gadi.width):
+            red, green, blue, alpha = pixels[x, y]
+            if alpha > 80 and blue > 150 and green > 130 and red < 150:
+                hits.append((x, y))
+    if hits:
+        cx = sum(point[0] for point in hits) / len(hits)
+        cy = sum(point[1] for point in hits) / len(hits)
+    else:
+        x0, y0, x1, y1 = bbox
+        cx = (x0 + x1) / 2
+        cy = y0 + (y1 - y0) * 0.62
+    radius = max(28, (bbox[2] - bbox[0]) * 0.075)
+    plate = Image.new("RGBA", gadi.size, (0, 0, 0, 0))
+    plate_draw = ImageDraw.Draw(plate)
+    plate_draw.ellipse((cx - radius, cy - radius * 0.85, cx + radius, cy + radius * 0.85), fill=(24, 28, 34, 235))
+    draw_emblem(plate_draw, cx, cy, radius * 0.82, CYAN, max(3, int(radius / 8)))
+    gadi.alpha_composite(plate)
+    return gadi
+
+
+def gadi_message() -> str:
+    path = OUT / "telemetry" / "feed.json"
+    if path.exists():
+        try:
+            value = json.loads(path.read_text()).get("gadi")
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+        except json.JSONDecodeError:
+            pass
+    return DEFAULT_MESSAGE
+
+
+def header(title: str, aside: str, accent, height: int = 56) -> Image.Image:
+    image = canvas(W, height)
     draw = ImageDraw.Draw(image)
-    mark(draw, 28, 26, accent, 18)
-    draw.text((58, 20), title, font=font("Rajdhani-Bold.ttf", 34), fill=TEXT)
-    face = font("Rajdhani-Medium.ttf", 18)
-    draw.text((W - 36 - text_width(draw, aside, face), 28), aside, font=face, fill=MUTED)
-    draw.line((28, 66, W - 28, 66), fill=rgba(accent, 140), width=2)
+    draw_emblem(draw, 36, height / 2 - 2, 12, accent, 2)
+    draw.text((58, 12), title, font=font("Rajdhani-Bold.ttf", 28), fill=TEXT)
+    face = font("Rajdhani-Medium.ttf", 16)
+    draw.text((W - 28 - text_width(draw, aside, face), 18), aside, font=face, fill=MUTED)
     return image
 
 
 def arrow(draw, x, y, color) -> None:
-    draw.line((x, y, x + 26, y), fill=rgba(color), width=3)
-    draw.polygon([(x + 16, y - 6), (x + 28, y), (x + 16, y + 6)], fill=rgba(color))
+    draw.line((x, y, x + 22, y), fill=rgba(color), width=3)
+    draw.polygon([(x + 14, y - 5), (x + 24, y), (x + 14, y + 5)], fill=rgba(color))
 
 
-def project_banner(world: Path, title: str, district: str, lines: list[str], status: str, accent, gadi: Image.Image) -> Image.Image:
-    image = canvas(W, 360)
-    raw = Image.open(world).convert("RGBA")
-    inset = 0.04
-    raw = raw.crop(
-        (
-            int(raw.width * inset),
-            int(raw.height * inset),
-            int(raw.width * (1 - inset)),
-            int(raw.height * (1 - inset)),
-        )
-    )
-    art = fade_mask(raw, left=120)
-    art = fit(art, 820, 330)
-    image.alpha_composite(art, (W - art.width - 16, (360 - art.height) // 2))
+def shade_left(image: Image.Image, solid: int, fade: int) -> None:
+    layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    pixels = layer.load()
+    for y in range(image.height):
+        for x in range(min(image.width, fade)):
+            alpha = 255 if x < solid else int(255 * (1 - (x - solid) / max(1, fade - solid)))
+            pixels[x, y] = (8, 12, 18, alpha)
+    image.alpha_composite(layer)
+
+
+def project_card(world: Path, title: str, district: str, lines: list[str], status: str, accent, gadi: Image.Image) -> Image.Image:
+    width, height = 720, 340
+    image = canvas(width, height)
+    art = fade_mask(cover(Image.open(world).convert("RGBA"), 430, 320), left=90)
+    image.alpha_composite(art, (width - 420, 10))
+    shade_left(image, 300, 430)
     draw = ImageDraw.Draw(image)
-    draw.text((40, 36), district.upper(), font=font("Rajdhani-SemiBold.ttf", 16), fill=rgba(accent))
-    draw.text((40, 58), title, font=font("Rajdhani-Bold.ttf", 48), fill=TEXT)
-    body = font("Rajdhani-Medium.ttf", 24)
+    draw_emblem(draw, 36, 36, 11, accent, 2)
+    draw.text((56, 24), district.upper(), font=font("Rajdhani-SemiBold.ttf", 15), fill=rgba(accent))
+    draw.text((28, 58), title, font=font("Rajdhani-Bold.ttf", 44), fill=TEXT)
+    body = font("Rajdhani-Medium.ttf", 20)
     for index, line in enumerate(lines):
-        draw.text((40, 122 + index * 30), line, font=body, fill=MUTED)
-    pill = font("Rajdhani-SemiBold.ttf", 16)
+        draw.text((28, 116 + index * 26), line, font=body, fill=MUTED)
+    pill = font("Rajdhani-SemiBold.ttf", 15)
     pill_w = text_width(draw, status, pill)
-    draw.rounded_rectangle((40, 196, 78 + pill_w, 224), 12, outline=rgba(accent), width=2)
-    draw.ellipse((50, 205, 62, 217), fill=rgba(accent))
-    draw.text((70, 200), status, font=pill, fill=rgba(accent))
-    draw.text((40, 292), "OPEN REPOSITORY", font=font("Rajdhani-Bold.ttf", 18), fill=rgba(accent))
-    arrow(draw, 230, 302, accent)
-    portrait = fit(gadi, 92, 92)
-    image.alpha_composite(portrait, (300, 250))
+    draw.rounded_rectangle((28, 184, 64 + pill_w, 212), 12, outline=rgba(accent), width=2)
+    draw.ellipse((38, 193, 50, 205), fill=rgba(accent))
+    draw.text((56, 188), status, font=pill, fill=rgba(accent))
+    draw.text((28, 292), "OPEN REPOSITORY", font=font("Rajdhani-Bold.ttf", 16), fill=rgba(accent))
+    arrow(draw, 196, 300, accent)
+    image.alpha_composite(fit(gadi, 72, 72), (250, 250))
+    return image
+
+
+def archai_banner(gadi: Image.Image) -> Image.Image:
+    image = canvas(W, 280)
+    art = fade_mask(cover(Image.open(SRC / "world-archai.jpg").convert("RGBA"), 760, 260), left=110)
+    image.alpha_composite(art, (W - 750, 10))
+    shade_left(image, 520, 700)
+    draw = ImageDraw.Draw(image)
+    draw_emblem(draw, 40, 40, 13, VIOLET, 2)
+    draw.text((64, 26), "NEURAL ARCHITECTURE FOUNDRY  ·  FEATURED RESEARCH", font=font("Rajdhani-SemiBold.ttf", 16), fill=rgba(VIOLET))
+    draw.text((36, 64), "ArchAI", font=font("Rajdhani-Bold.ttf", 52), fill=TEXT)
+    draw.text((36, 132), "Constrained neural architecture search.", font=font("Rajdhani-Medium.ttf", 24), fill=MUTED)
+    draw.text((36, 164), "A research platform. No unpublished benchmarks.", font=font("Rajdhani-Medium.ttf", 20), fill=MUTED)
+    pill = font("Rajdhani-SemiBold.ttf", 16)
+    draw.rounded_rectangle((36, 210, 168, 240), 12, outline=rgba(VIOLET), width=2)
+    draw.ellipse((48, 220, 60, 232), fill=rgba(VIOLET))
+    draw.text((68, 214), "RESEARCH", font=pill, fill=rgba(VIOLET))
+    draw.text((196, 214), "OPEN REPOSITORY", font=font("Rajdhani-Bold.ttf", 16), fill=rgba(VIOLET))
+    arrow(draw, 380, 226, VIOLET)
+    image.alpha_composite(fit(gadi, 78, 78), (430, 186))
     return image
 
 
@@ -154,17 +306,7 @@ def hero(gadi: Image.Image) -> Image.Image:
     source = source.resize((W, int(source.height * W / source.width)), Image.Resampling.LANCZOS)
     image = canvas(W, source.height)
     image.alpha_composite(source, (0, 0))
-    shade = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    shade_px = shade.load()
-    for y in range(image.height):
-        for x in range(780):
-            if x < 640:
-                alpha = 255
-            else:
-                alpha = int(255 * (1 - (x - 640) / 140))
-            shade_px[x, y] = (8, 12, 18, alpha)
-    image.alpha_composite(shade)
-    # Paint out the original v1.0 label and its status dot. The fill matches the header bar.
+    shade_left(image, 620, 760)
     pixels = image.load()
     fill = pixels[1120, 8]
     for y in range(8, 68):
@@ -172,44 +314,44 @@ def hero(gadi: Image.Image) -> Image.Image:
             edge = min(y - 8, 68 - y, x - 984, 10)
             if edge < 6:
                 base = pixels[x, y]
-                t = edge / 6
-                pixels[x, y] = tuple(int(base[i] * (1 - t) + fill[i] * t) for i in range(4))
+                blend = edge / 6
+                pixels[x, y] = tuple(int(base[i] * (1 - blend) + fill[i] * blend) for i in range(4))
             else:
                 pixels[x, y] = fill
     draw = ImageDraw.Draw(image)
-    draw.text((40, 36), "GAD-OS  //  LIVING LABORATORY  v2.0", font=font("Rajdhani-SemiBold.ttf", 18), fill=rgba(CYAN))
-    draw.text((40, 68), "IMANI GAD", font=font("Rajdhani-Bold.ttf", 68), fill=TEXT)
+    draw_emblem(draw, 48, 46, 14, CYAN, 2)
+    draw.text((72, 34), "GAD-OS   //   LIVING LABORATORY   v3.0", font=font("Rajdhani-SemiBold.ttf", 18), fill=rgba(CYAN))
+    draw.text((40, 72), "IMANI GAD", font=font("Rajdhani-Bold.ttf", 64), fill=TEXT)
     draw.text(
         (40, 148),
-        "Software Engineer  ·  AI Systems Builder  ·  Creative Technologist",
-        font=font("Rajdhani-Medium.ttf", 20),
+        "Software Engineer   ·   AI Systems Builder   ·   Creative Technologist",
+        font=font("Rajdhani-Medium.ttf", 18),
         fill=rgba(CYAN),
     )
     statement = font("Rajdhani-Medium.ttf", 24)
     lines = [
-        "I build intelligent systems, experiment with",
-        "emerging technologies, and turn ambitious",
-        "ideas into working software.",
+        "I build intelligent systems, explore emerging",
+        "technologies, and turn ambitious ideas",
+        "into working software.",
     ]
     for index, line in enumerate(lines):
-        draw.text((40, 196 + index * 30), line, font=statement, fill=TEXT)
+        draw.text((40, 190 + index * 32), line, font=statement, fill=TEXT)
     draw.text(
-        (40, 310),
+        (40, 304),
         "Nothing is as permanent as a temporary solution that works.",
         font=font("Rajdhani-Medium.ttf", 16),
         fill=MUTED,
     )
-    portrait = fit(gadi, 150, 150)
-    image.alpha_composite(portrait, (500, image.height - 180))
-    draw.text((500, image.height - 36), "GADI  //  COMPANION", font=font("Rajdhani-SemiBold.ttf", 14), fill=rgba(CYAN))
+    image.alpha_composite(fit(gadi, 148, 148), (500, image.height - 176))
+    draw.text((500, image.height - 32), "GADI  //  COMPANION", font=font("Rajdhani-SemiBold.ttf", 14), fill=rgba(CYAN))
     return image
 
 
-def gadi_loop(gadi: Image.Image, path: Path) -> None:
+def gadi_loop(gadi: Image.Image, path: Path, message: str) -> None:
     frames = []
     for index in range(8):
-        frame = canvas(W, 150)
-        bob = int(round(math.sin(index / 8 * math.tau) * 6))
+        frame = canvas(W, 112)
+        bob = int(round(math.sin(index / 8 * math.tau) * 4))
         sprite = gadi.copy()
         if index in (5, 6):
             pixels = sprite.load()
@@ -218,71 +360,55 @@ def gadi_loop(gadi: Image.Image, path: Path) -> None:
                     red, green, blue, alpha = pixels[x, y]
                     if blue > 160 and green > 140 and red < 120 and alpha > 40:
                         pixels[x, y] = (red // 5, green // 5, blue // 5, alpha)
-        fitted = fit(sprite, 120, 120)
-        frame.alpha_composite(fitted, (36, 16 + bob))
+        frame.alpha_composite(fit(sprite, 92, 92), (28, 10 + bob))
         draw = ImageDraw.Draw(frame)
-        draw.text((180, 36), "GADI  //  SYSTEMS NOMINAL", font=font("Rajdhani-Bold.ttf", 28), fill=TEXT)
-        draw.text(
-            (180, 78),
-            "Companion unit online. The laboratory is open.",
-            font=font("Rajdhani-Medium.ttf", 22),
-            fill=MUTED,
-        )
+        draw_emblem(draw, 148, 36, 10, CYAN, 2)
+        draw.text((168, 22), "GADI", font=font("Rajdhani-Bold.ttf", 26), fill=TEXT)
+        draw.text((168, 58), message, font=font("Rajdhani-Medium.ttf", 22), fill=MUTED)
         frames.append(frame.convert("RGB").convert("P", palette=Image.Palette.ADAPTIVE, colors=48))
-    frames[0].save(
-        path,
-        save_all=True,
-        append_images=frames[1:],
-        duration=160,
-        loop=0,
-        optimize=True,
-        disposal=2,
-    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=180, loop=0, optimize=True, disposal=2)
 
 
-def beyond(gadi: Image.Image) -> Image.Image:
-    image = canvas(W, 560)
-    art = fade_mask(Image.open(SRC / "beyond-journal.jpg").convert("RGBA"), left=40)
-    art = fit(art, 700, 520)
-    image.alpha_composite(art, (W - art.width + 20, 20))
-    shade = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    ImageDraw.Draw(shade).rectangle((0, 0, 760, 560), fill=(13, 17, 23, 210))
-    image.alpha_composite(shade)
+def identity(gadi: Image.Image) -> Image.Image:
+    width, height = 720, 540
+    image = canvas(width, height)
+    art = fade_mask(cover(Image.open(SRC / "beyond-journal.jpg").convert("RGBA"), 300, 200), left=40)
+    image.alpha_composite(art, (400, 16))
     draw = ImageDraw.Draw(image)
-    draw.text((40, 28), "MISSION RECORD  //  BEYOND THE CODE", font=font("Rajdhani-SemiBold.ttf", 16), fill=rgba(AMBER))
+    draw_emblem(draw, 28, 28, 10, AMBER, 2)
+    draw.text((46, 16), "BEYOND THE CODE", font=font("Rajdhani-Bold.ttf", 22), fill=TEXT)
+    draw.text((24, 52), "B.S. Computer Science, in progress", font=font("Rajdhani-SemiBold.ttf", 20), fill=TEXT)
+    draw.text((24, 78), "Kennesaw State University", font=font("Rajdhani-Medium.ttf", 18), fill=rgba(AMBER))
+    draw.text((24, 102), "Mathematics minor. Applied AI is a focus.", font=font("Rajdhani-Medium.ttf", 16), fill=MUTED)
     facts = [
-        "Computer science and mathematics at Kennesaw State University.",
-        "Research in artificial intelligence, simulation, and neural architecture search.",
-        "Software engineering across full-stack products and developer tools.",
-        "A working focus on cybersecurity and enterprise systems.",
-        "Hackathon builder. NestAI, a public secure-code study, came out of that work.",
-        "Most interested in ambitious products that have to actually run.",
+        "Backend systems, cloud tools, and security workflows.",
+        "Applied AI research: Kynovar and ArchAI.",
+        "Cybersecurity and enterprise systems.",
+        "Autonomous systems: the ANDY-8 drone mesh.",
+        "NestAI placed 2nd at the KSU AI Club Fall 2025",
+        "hackathon, secure-code track, per that repository.",
+        "IEEE Computer Society, SHPE, KSU AI Club, ColorStack.",
     ]
-    body = font("Rajdhani-Medium.ttf", 22)
+    body = font("Rajdhani-Medium.ttf", 17)
     for index, line in enumerate(facts):
-        draw.ellipse((44, 78 + index * 52, 54, 88 + index * 52), fill=rgba(CYAN))
-        draw.text((68, 68 + index * 52), line, font=body, fill=TEXT)
-    draw.text(
-        (40, 400),
-        "Engineering philosophy",
-        font=font("Rajdhani-SemiBold.ttf", 16),
-        fill=rgba(CYAN),
-    )
-    draw.text(
-        (40, 426),
-        "Nothing is as permanent as a temporary solution that works.",
-        font=font("Rajdhani-Medium.ttf", 22),
-        fill=TEXT,
-    )
-    image.alpha_composite(fit(gadi, 110, 110), (40, 450))
+        draw.ellipse((28, 148 + index * 36, 36, 156 + index * 36), fill=rgba(CYAN))
+        draw.text((46, 138 + index * 36), line, font=body, fill=TEXT)
+    draw.text((24, 404), "Engineering philosophy", font=font("Rajdhani-SemiBold.ttf", 15), fill=rgba(CYAN))
+    draw.text((24, 426), "Nothing is as permanent as a temporary", font=font("Rajdhani-Medium.ttf", 18), fill=TEXT)
+    draw.text((24, 450), "solution that works.", font=font("Rajdhani-Medium.ttf", 18), fill=TEXT)
+    image.alpha_composite(fit(gadi, 78, 78), (620, 450))
     return image
 
 
 def arsenal() -> Image.Image:
-    image = canvas(W, 860)
-    bay = fade_mask(Image.open(SRC / "arsenal-bay.jpg").convert("RGBA"), left=20)
-    bay = fit(bay, W - 80, 240)
-    image.alpha_composite(bay, ((W - bay.width) // 2, 16))
+    width, height = 720, 540
+    image = canvas(width, height)
+    bay = fade_mask(cover(Image.open(SRC / "arsenal-bay.jpg").convert("RGBA"), 680, 120), left=16)
+    image.alpha_composite(bay, (20, 48))
+    draw = ImageDraw.Draw(image)
+    draw_emblem(draw, 28, 26, 10, VIOLET, 2)
+    draw.text((46, 12), "TECHNOLOGY ARSENAL", font=font("Rajdhani-Bold.ttf", 22), fill=TEXT)
     groups = [
         ("AI & machine learning", ["PyTorch"], VIOLET),
         ("Languages", ["Python", "TypeScript", "JavaScript"], CYAN),
@@ -292,75 +418,75 @@ def arsenal() -> Image.Image:
         ("Cloud & infrastructure", ["Docker", "AWS", "GitHub Actions"], VIOLET),
         ("Cybersecurity & enterprise", ["ServiceNow"], EMERALD),
     ]
-    draw = ImageDraw.Draw(image)
-    y = 270
-    label_face = font("Rajdhani-SemiBold.ttf", 18)
-    name_face = font("Rajdhani-SemiBold.ttf", 20)
+    label_face = font("Rajdhani-SemiBold.ttf", 13)
+    name_face = font("Rajdhani-SemiBold.ttf", 16)
+    y = 180
     for label, names, accent in groups:
-        draw.text((40, y + 10), label.upper(), font=label_face, fill=rgba(accent))
-        x = 340
+        draw.text((24, y + 6), label.upper(), font=label_face, fill=rgba(accent))
+        x = 210
         for name in names:
             icon_path = OUT / "icons" / f"{name.lower().replace('.', '').replace(' ', '-')}.png"
-            chip_w = 36 + text_width(draw, name, name_face) + (52 if icon_path.exists() else 16)
-            draw.rounded_rectangle((x, y, x + chip_w, y + 44), 10, fill=(18, 26, 36, 255), outline=rgba(accent, 160), width=2)
+            chip_w = 28 + text_width(draw, name, name_face) + (36 if icon_path.exists() else 8)
+            if x + chip_w > width - 16:
+                y += 36
+                x = 210
+            draw.rounded_rectangle((x, y, x + chip_w, y + 32), 8, fill=(18, 26, 36, 255), outline=rgba(accent, 170), width=1)
             if icon_path.exists():
-                icon = Image.open(icon_path).convert("RGBA").resize((28, 28), Image.Resampling.LANCZOS)
-                image.alpha_composite(icon, (x + 8, y + 8))
-                draw.text((x + 42, y + 10), name, font=name_face, fill=TEXT)
+                icon = Image.open(icon_path).convert("RGBA").resize((20, 20), Image.Resampling.LANCZOS)
+                image.alpha_composite(icon, (x + 6, y + 6))
+                draw.text((x + 30, y + 6), name, font=name_face, fill=TEXT)
             else:
-                draw.text((x + 12, y + 10), name, font=name_face, fill=TEXT)
-            x += chip_w + 12
-        y += 72
+                draw.text((x + 8, y + 6), name, font=name_face, fill=TEXT)
+            x += chip_w + 8
+        y += 46
     return image
 
 
 def connect_button(label: str, accent) -> Image.Image:
-    image = canvas(300, 84)
+    image = canvas(280, 64)
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((4, 4, 296, 80), 16, fill=(16, 24, 34, 255), outline=rgba(accent, 180), width=2)
-    draw.text((20, 26), label, font=font("Rajdhani-SemiBold.ttf", 24), fill=TEXT)
-    arrow(draw, 246, 42, accent)
+    draw.rounded_rectangle((2, 2, 278, 62), 14, fill=(16, 24, 34, 255), outline=rgba(accent, 180), width=2)
+    draw_emblem(draw, 28, 32, 10, accent, 2)
+    draw.text((48, 18), label, font=font("Rajdhani-SemiBold.ttf", 22), fill=TEXT)
+    arrow(draw, 230, 32, accent)
     return image
 
 
-def connect_intro(gadi: Image.Image) -> Image.Image:
-    image = canvas(W, 160)
-    image.alpha_composite(fit(gadi, 130, 130), (36, 16))
-    draw = ImageDraw.Draw(image)
-    draw.text((190, 40), "THE DOOR IS OPEN", font=font("Rajdhani-Bold.ttf", 32), fill=TEXT)
-    draw.text((190, 86), "Portfolio, LinkedIn, GitHub, and email. GADI will walk you out.", font=font("Rajdhani-Medium.ttf", 20), fill=MUTED)
-    return image
-
-
-def main() -> None:
+def compose_all(status_only: bool) -> None:
+    write_brand_files()
     gadi = load_gadi()
-    (OUT / "animations").mkdir(parents=True, exist_ok=True)
-    (OUT / "hero").mkdir(parents=True, exist_ok=True)
-    (OUT / "projects").mkdir(parents=True, exist_ok=True)
-    (OUT / "social").mkdir(parents=True, exist_ok=True)
-    hero(gadi).save(OUT / "hero" / "hero-v2.png", optimize=True)
-    gadi_loop(gadi, OUT / "animations" / "gadi.gif")
-    header("PROJECT UNIVERSE", "FIVE DESTINATIONS  ·  ONE LABORATORY", CYAN).save(OUT / "hero" / "projects-heading.png")
-    worlds = [
-        ("neighborly", "world-neighborly.jpg", "Neighborly", "Community District", ["A local marketplace and", "community exchange."], "IN DEVELOPMENT", EMERALD),
-        ("kynovar", "world-kynovar.jpg", "Kynovar", "Scientific Discovery Laboratory", ["AI-driven physics research", "and scientific discovery."], "RESEARCH", CYAN),
-        ("soe", "world-soe.jpg", "SOE", "Autonomous Media Factory", ["AI media clipping and", "content processing."], "PROTOTYPE", AMBER),
-        ("andy8", "world-andy8.jpg", "Andy-8", "Autonomous Drone Hangar", ["Multi-drone coordination", "and mesh telemetry."], "IN DEVELOPMENT", CYAN),
-        ("archai", "world-archai.jpg", "ArchAI", "Neural Architecture Foundry", ["Automated neural architecture", "search and AI research."], "RESEARCH", VIOLET),
+    message = gadi_message()
+    stamp = OUT / "animations" / "gadi-message.txt"
+    gif = OUT / "animations" / "gadi.gif"
+    if status_only and stamp.exists() and stamp.read_text().strip() == message and gif.exists():
+        print("gadi status unchanged")
+        return
+    gadi_loop(gadi, gif, message)
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(message + "\n")
+    if status_only:
+        print("gadi status refreshed")
+        return
+    save_png(hero(gadi), OUT / "hero" / "hero-v3.png")
+    save_png(header("PROJECT UNIVERSE", "FIVE DESTINATIONS  ·  ONE LABORATORY", CYAN), OUT / "hero" / "projects-heading.png")
+    cards = [
+        ("neighborly", "world-neighborly.jpg", "Neighborly", "Community District", ["A neighborhood marketplace", "for buying, borrowing, and help."], "IN DEVELOPMENT", EMERALD),
+        ("kynovar", "world-kynovar.jpg", "Kynovar", "Scientific Discovery Lab", ["Physical-law discovery in", "simulated universes."], "RESEARCH", CYAN),
+        ("soe", "world-soe.jpg", "SOE", "Autonomous Media Factory", ["Authorization-first clipping.", "A local prototype."], "PROTOTYPE", AMBER),
+        ("andy8", "world-andy8.jpg", "Andy-8", "Autonomous Drone Hangar", ["Unified drone mesh: routing,", "firmware, and telemetry."], "IN DEVELOPMENT", CYAN),
     ]
-    for slug, filename, title, district, lines, status, accent in worlds:
-        project_banner(SRC / filename, title, district, lines, status, accent, gadi).save(OUT / "projects" / f"{slug}.png", optimize=True)
-    header("BEYOND THE CODE", "MISSION RECORD  ·  NOT A RESUME", AMBER).save(OUT / "projects" / "beyond-heading.png")
-    beyond(gadi).save(OUT / "projects" / "beyond.png", optimize=True)
-    header("TECHNOLOGY ARSENAL", "TOOLS IN ACTIVE USE", VIOLET).save(OUT / "projects" / "arsenal-heading.png")
-    arsenal().save(OUT / "projects" / "arsenal.png", optimize=True)
-    header("THE CITY OF PROGRESS", "REAL GITHUB ACTIVITY  ·  PAST 12 MONTHS", CYAN).save(OUT / "telemetry" / "heading.png")
-    header("CONNECT", "LET'S BUILD SOMETHING BIG", TEAL).save(OUT / "social" / "heading.png")
-    connect_intro(gadi).save(OUT / "social" / "intro.png", optimize=True)
+    for slug, filename, title, district, lines, status, accent in cards:
+        save_png(project_card(SRC / filename, title, district, lines, status, accent, gadi), OUT / "projects" / f"{slug}.png")
+    save_png(archai_banner(gadi), OUT / "projects" / "archai.png")
+    save_png(identity(gadi), OUT / "projects" / "beyond.png")
+    save_png(arsenal(), OUT / "projects" / "arsenal.png")
+    save_png(header("THE CITY OF PROGRESS", "ONE BUILDING PER DAY  ·  REAL GITHUB DATA", CYAN), OUT / "telemetry" / "heading.png")
+    save_png(header("LIVE ENGINEERING FEED", "PUBLIC GITHUB  ·  REFRESHED WITH THE CITY", TEAL), OUT / "telemetry" / "feed-heading.png")
+    save_png(header("CONNECT", "PORTFOLIO  ·  LINKEDIN  ·  GITHUB  ·  EMAIL", TEAL), OUT / "social" / "heading.png")
     for label, accent in (("Portfolio", CYAN), ("LinkedIn", TEAL), ("GitHub", VIOLET), ("Email", AMBER)):
-        connect_button(label, accent).save(OUT / "social" / f"{label.lower()}.png", optimize=True)
+        save_png(connect_button(label, accent), OUT / "social" / f"{label.lower()}.png")
     print("universe composed")
 
 
 if __name__ == "__main__":
-    main()
+    compose_all(status_only="--status-only" in sys.argv)
