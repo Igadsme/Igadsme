@@ -1,31 +1,28 @@
-# GAD-OS profile setup
+# GAD-OS v2
 
 The public profile is the default branch of `Igadsme/Igadsme`. GitHub renders `README.md` from that branch only.
 
-## Refresh the contribution chart
+## City of Progress
 
-The chart is real GitHub data, drawn by `scripts/generate_contributions.py` into:
+`scripts/generate_contributions.py` reads the GitHub contribution calendar and writes:
 
-- `assets/telemetry/contributions.svg`
+- `assets/telemetry/city.svg`
+- `assets/telemetry/contributions.svg` (the same city, kept so older links still resolve)
 - `assets/telemetry/summary.json`
 
-GitHub Actions runs it every day at 06:17 UTC and whenever **Refresh contribution telemetry** is started manually.
+Actions runs it every day at 06:17 UTC, on a manual **Refresh contribution telemetry** dispatch, and when `scripts/generate_contributions.py` or the workflow file changes on `main`.
 
-The workflow uses `secrets.PROFILE_TOKEN` when that secret exists, and the default `github.token` otherwise. The token is never written to the repository. If the default token cannot read the contribution calendar, add a repository secret named `PROFILE_TOKEN` with a personal access token that can read your own contribution data, and give Actions permission to write repository contents.
+The workflow uses `secrets.PROFILE_TOKEN` when that secret exists, otherwise `github.token`. The token is never committed. A failed request leaves the last successful city in place.
 
-When the API call fails, the script exits without replacing the last successful SVG.
+## Artwork
 
-## Rebuild the artwork
-
-`scripts/generate_assets.py` rebuilds the hero, project cards, dashboards, and link buttons from `design/concept.png` plus the illustrations in `design/illustrations/`. It needs Pillow. Fonts under `scripts/fonts/` are included so the rebuild does not depend on system fonts.
+`scripts/compose_universe.py` rebuilds the hero type, project worlds, mission record, arsenal, GADI loop, and connect images. It needs Pillow. Scene sources are in `design/v2/`. The hero environment is still the original concept crop at `assets/hero/hero.png`.
 
 ```bash
-python3 scripts/generate_assets.py
+python3 scripts/compose_universe.py
 ```
 
 ## Links
-
-Verified destinations used in the profile:
 
 - Portfolio: https://imanigad.com
 - LinkedIn: https://www.linkedin.com/in/igad/
@@ -34,11 +31,9 @@ Verified destinations used in the profile:
 - Neighborly: https://github.com/Igadsme/neighborly
 - Kynovar: https://github.com/Igadsme/Kynovar
 - SOE: https://github.com/Igadsme/soe
-- Andy-8 mesh routing: https://github.com/Drones-dev/ANDY-8-mesh-routing
+- Andy-8: https://github.com/Drones-dev/ANDY-8-mesh-routing
 - ArchAI: https://github.com/Igadsme/archai
 
-Project cards say in development, research, or prototype. They do not say a project is launched.
+## What a README cannot change
 
-## What GitHub cannot show
-
-The concept image includes a custom sidebar, page background, profile photo, and GitHub navigation. A profile README cannot replace those. The README is the mission-control canvas inside the normal profile column. There is no embedded website, JavaScript, or WebGL scene.
+GitHub's sidebar, navigation, and page background stay under GitHub's control. The city is a generated image. There is no embedded site and no WebGL scene.
