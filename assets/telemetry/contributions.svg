@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img">
-<title>The City of Progress. 698 GitHub contributions in the past year.</title>
+<title>The City of Progress. 700 GitHub contributions in the past year.</title>
 <desc>Isometric city for 2025-11-30 through 2026-11-29. Each building is one day. Zero-count days are 4px plinths. Active days are 10 + round(96 * min(1, count/peak)^0.62), where peak is the 95th percentile of days with contributions. The plaza mark is the GAD-OS emblem, not an extra day. Color runs from cyan to violet across the year.</desc>
 <rect width="1280" height="520" fill="#0d1117"/>
 <g fill="none" stroke="#67e8f9" stroke-width="1.4" stroke-linejoin="round"><path d="M 30.0 23.0 L 39.5 28.5 L 39.5 39.5 L 30.0 45.0 L 20.5 39.5 L 20.5 28.5 Z"/><circle cx="30.0" cy="34.0" r="5.1"/><path d="M 30.0 34.0 L 32.9 29.9"/><polygon points="30.0,32.7 31.3,34.0 30.0,35.3 28.7,34.0" fill="#67e8f9" stroke="none"/></g>
 <text x="50" y="42" fill="#67e8f9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2">GAD-OS // CITY OF PROGRESS</text>
-<text x="36" y="78" fill="#e8eef6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="700">698</text>
+<text x="36" y="78" fill="#e8eef6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="700">700</text>
 <text x="150" y="78" fill="#c5d4e2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16">contributions built this skyline</text>
 <path d="M78 396 H946" stroke="#163042" stroke-width="3"/>
 <path d="M88 404 H956" stroke="#163042" stroke-width="3"/>
@@ -66,7 +66,7 @@
 <g><title>2026-11-08: 23 contributions</title><path d="M870 326 h10 v64 h-10 Z" fill="#a67bf9"/><path d="M880 326 l5 -3 v64 l-5 3 Z" fill="#7758b3"/><path d="M870 326 l5 -3 h10 l-5 3 Z" fill="#b692fa"/><path d="M872 287 h6 v39 h-6 Z" fill="#a67bf9"/><path d="M878 287 l5 -3 v39 l-5 3 Z" fill="#7758b3"/><path d="M872 287 l5 -3 h6 l-5 3 Z" fill="#b692fa"/><path d="M875 287 v-6" stroke="#b4cefd" stroke-width="1.2"/><rect x="872" y="294" width="2" height="2.5" fill="#b4cefd"/><rect x="872" y="303" width="2" height="2.5" fill="#b4cefd"/><rect x="872" y="312" width="2" height="2.5" fill="#b4cefd"/></g>
 <g><title>2026-11-15: 8 contributions</title><path d="M886 331 h10 v59 h-10 Z" fill="#8263c5"/><path d="M896 331 l5 -3 v59 l-5 3 Z" fill="#5d478d"/><path d="M886 331 l5 -3 h10 l-5 3 Z" fill="#987fcf"/><rect x="888" y="338" width="2" height="2.5" fill="#b4cdfe"/><rect x="892" y="338" width="2" height="2.5" fill="#b4cdfe"/><rect x="888" y="347" width="2" height="2.5" fill="#b4cdfe"/><rect x="892" y="347" width="2" height="2.5" fill="#b4cdfe"/></g>
 <g><title>2026-11-22: 0 contributions</title><path d="M902 386 h10 v4 h-10 Z" fill="#323053"/><path d="M912 386 l5 -3 v4 l-5 3 Z" fill="#323053"/><path d="M902 386 l5 -3 h10 l-5 3 Z" fill="#424060"/></g>
-<g><title>2026-11-29: 1 contribution</title><path d="M918 367 h10 v23 h-10 Z" fill="#67509d"/><path d="M928 367 l5 -3 v23 l-5 3 Z" fill="#4a3971"/><path d="M918 367 l5 -3 h10 l-5 3 Z" fill="#826fae"/><rect x="920" y="374" width="2" height="2.5" fill="#b6ccff"/><rect x="924" y="374" width="2" height="2.5" fill="#b6ccff"/></g>
+<g><title>2026-11-29: 3 contributions</title><path d="M918 354 h10 v36 h-10 Z" fill="#7256ac"/><path d="M928 354 l5 -3 v36 l-5 3 Z" fill="#523d7b"/><path d="M918 354 l5 -3 h10 l-5 3 Z" fill="#8b74ba"/><rect x="920" y="361" width="2" height="2.5" fill="#b6ccff"/><rect x="924" y="361" width="2" height="2.5" fill="#b6ccff"/></g>
 <g><title>2025-12-01: 0 contributions</title><path d="M96 394 h10 v4 h-10 Z" fill="#1a4449"/><path d="M106 394 l5 -3 v4 l-5 3 Z" fill="#1a4449"/><path d="M96 394 l5 -3 h10 l-5 3 Z" fill="#2c5257"/></g>
 <g><title>2025-12-08: 0 contributions</title><path d="M112 394 h10 v4 h-10 Z" fill="#1b4449"/><path d="M122 394 l5 -3 v4 l-5 3 Z" fill="#1b4449"/><path d="M112 394 l5 -3 h10 l-5 3 Z" fill="#2d5257"/></g>
 <g><title>2025-12-15: 0 contributions</title><path d="M128 394 h10 v4 h-10 Z" fill="#1b4449"/><path d="M138 394 l5 -3 v4 l-5 3 Z" fill="#1b4449"/><path d="M128 394 l5 -3 h10 l-5 3 Z" fill="#2d5257"/></g>
