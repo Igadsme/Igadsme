@@ -43,10 +43,10 @@
 <img src="assets/telemetry/feed-heading.png" width="100%" alt="Live Engineering Feed. Public GitHub activity, refreshed with the city." />
 
 <!-- FEED:START -->
-<strong>Recent project.</strong> <a href="https://github.com/Igadsme/archai">archai</a> · pushed Nov 27, 2026 · 9:27 PM ET<br>
+<strong>Recent project.</strong> <a href="https://github.com/Igadsme/neetcode-submissions">neetcode-submissions</a> · pushed Nov 29, 2026 · 11:26 PM ET<br>
 <strong>Latest public release.</strong> No public release is published.<br>
 <strong>Latest merged milestone.</strong> <a href="https://github.com/Igadsme/archai/pull/24">Igadsme/archai — Add project status report with path to production</a> · Nov 27, 2026 · 9:27 PM ET<br>
-<strong>City of Progress.</strong> 700 contributions in the skyline · last city render Nov 29, 2026 · 2:46 AM ET.<br>
+<strong>City of Progress.</strong> 705 contributions in the skyline · last city render Nov 29, 2026 · 11:38 PM ET.<br>
 <strong>Public repositories.</strong> 34<br>
 <strong>GADI.</strong> Temporary solutions detected. Proceeding anyway.
 <!-- FEED:END -->

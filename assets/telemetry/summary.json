@@ -1,16 +1,15 @@
 {
   "login": "Igadsme",
   "from": "2025-11-30",
-  "to": "2026-11-29",
-  "displayed_contributions": 700,
-  "api_total_contributions": 725,
-  "days": 365,
+  "to": "2026-11-30",
+  "displayed_contributions": 705,
+  "api_total_contributions": 705,
+  "days": 366,
   "active_days": 77,
   "peak_day_used_for_scale": 24,
   "max_day": 110,
-  "fetched_at": "2026-11-29T07:46:20+00:00",
+  "fetched_at": "2026-11-30T04:38:30+00:00",
   "source": "github-graphql-contributionCalendar",
   "visualization": "city-of-progress",
-  "scale": "zero days are 4px plinths; active days are 10 + round(96 * min(1, count/peak)^0.62); peak is the 95th percentile of positive days",
-  "note": "Displayed total is the sum of daily blocks. It differs from totalContributions, so the API total was not shown."
+  "scale": "zero days are 4px plinths; active days are 10 + round(96 * min(1, count/peak)^0.62); peak is the 95th percentile of positive days"
 }
