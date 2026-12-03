@@ -46,9 +46,9 @@
 <strong>Recent project.</strong> <a href="https://github.com/Igadsme/archai">archai</a> · pushed Nov 30, 2026 · 8:16 PM ET<br>
 <strong>Latest public release.</strong> No public release is published.<br>
 <strong>Latest merged milestone.</strong> <a href="https://github.com/Igadsme/archai/pull/24">Igadsme/archai — Add project status report with path to production</a> · Nov 27, 2026 · 9:27 PM ET<br>
-<strong>City of Progress.</strong> 711 contributions in the skyline · last city render Dec 1, 2026 · 9:26 PM ET.<br>
+<strong>City of Progress.</strong> 713 contributions in the skyline · last city render Dec 3, 2026 · 2:17 AM ET.<br>
 <strong>Public repositories.</strong> 34<br>
-<strong>GADI.</strong> Another idea. Another experiment.
+<strong>GADI.</strong> Laboratory online. Innovation in progress.
 <!-- FEED:END -->
 
 <img src="assets/social/heading.png" width="100%" alt="Connect. Portfolio, LinkedIn, GitHub, and email." />
