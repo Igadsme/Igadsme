@@ -223,19 +223,3 @@ An intelligent media processing pipeline that transforms long-form video into sh
 <p align="center">
   <em>Some people collect ideas. I turn mine into repositories.</em>
 </p>
-
-<p align="center">
-  <img src="https://komarev.com/ghpvc/?username=igadsme&style=flat-square&color=blue&label=PROFILE+VIEWS" />
-</p>
-
-<p align="center">
-  <sub>
-    Imani Gad ·
-    <a href="https://www.gitskins.com/readme-generator?template=community-sri-charan-machabhakthuni-eeip">Sri Charan Machabhakthuni</a>
-    template by
-    <a href="https://www.gitskins.com/creators/SreeCharan153">@SreeCharan153</a>
-    · generated with
-    <a href="https://www.gitskins.com/github-profile-readme-generator">GitSkins</a>
-  </sub>
-</p>
-
