@@ -2,7 +2,7 @@
 <h1 align="center">Hi 👋, I'm Imani Gad</h1>
 
 <p align="center">
-  <strong><em>Software Engineer | AI Enthusiast | Builder | Problem Solver</em></strong>
+  <strong><em>Software Engineer | AI Enthusiast | Builder </em></strong>
 </p>
 
 <p align="center">
