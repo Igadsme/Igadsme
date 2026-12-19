@@ -15,13 +15,12 @@
 
 ## 🚀 About Me
 
-- 🎓 Computer Science at Kennesaw State University, with a focus on Artificial Intelligence.
+- 🎓 Computer Science graduate from Kennesaw State University, with a focus on Artificial Intelligence.
 - 💼 Experience in software engineering, cybersecurity, enterprise applications, and automation.
 - 🏆 AI hackathon award winner and competitive technology enthusiast.
 - 🤖 Passionate about autonomous systems, distributed computing, machine learning, and intelligent software.
 - 🔬 Currently exploring AI agents, scientific machine learning, and autonomous experimentation.
 - 🌍 Interested in building technology that solves meaningful real-world problems.
-- ⚡ If I'm not building something, I'm probably figuring out what to build next.
 - 🌐 Explore my work at [imanigad.com](https://imanigad.com).
 
 ---
