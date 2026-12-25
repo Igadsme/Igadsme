@@ -21,7 +21,6 @@
 - 🤖 Passionate about autonomous systems, distributed computing, machine learning, and intelligent software.
 - 🔬 Currently exploring AI agents, scientific machine learning, and autonomous experimentation.
 - 🌍 Interested in building technology that solves meaningful real-world problems.
-- 🌐 Explore my work at [imanigad.com](https://imanigad.com).
 
 ---
 
